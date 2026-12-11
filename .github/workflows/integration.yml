@@ -1,0 +1,32 @@
+name: Integrated research validation
+on:
+  push:
+    paths:
+      - 'pipeline.py'
+      - 'test_pipeline.py'
+      - '.github/workflows/integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install numpy scipy h5py hdf5plugin scikit-learn joblib
+      - run: python ai_ranker.py
+      - run: python test_pipeline.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integrated-evidence
+          path: |
+            integration_report.json
+            ai_validation.json
+            ai_model.joblib
