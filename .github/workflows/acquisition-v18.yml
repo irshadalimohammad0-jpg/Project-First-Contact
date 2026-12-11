@@ -13,6 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Install decoder and numerical dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg python3-numpy
       - name: Validate independent acquisition paths
         run: |
           python - <<'PY'
@@ -63,6 +67,12 @@ jobs:
               assert status==206 and h.get('Content-Range','').startswith('bytes 0-') and len(data)==262144
               a=array.array('h',data)
               if sys.byteorder!='little': a.byteswap()
+              import numpy as np
+              z=np.asarray(a,dtype=np.float64).reshape(-1,2); iq=z[:,0]+1j*z[:,1]; iq-=iq.mean()
+              power=np.abs(np.fft.fftshift(np.fft.fft(iq*np.hanning(len(iq)))))**2
+              f=np.fft.fftshift(np.fft.fftfreq(len(iq),1/g['core:sample_rate']))
+              idx=int(np.argmax(power)); floor=float(np.median(power)); peak_db=float(10*np.log10(max(power[idx],1e-30)/max(floor,1e-30)))
+              report['archive_spectrum']={'peak_offset_hz':float(f[idx]),'peak_to_median_db':peak_db,'bin_width_hz':float(g['core:sample_rate']/len(iq)),'classification':'unverified spectral candidate'}
               return {'mode':'archived human spacecraft','source':base,'credit':'CAMRAS Dwingeloo Radio Telescope CC BY 4.0','sample_rate':g['core:sample_rate'],'complex_samples':len(a)//2,'sha256':hashlib.sha256(data).hexdigest(),'rms':math.sqrt(sum(x*x for x in a)/len(a)),'signal_identified':False}
           check('ogg_fixture',fixture)
           check('voyager_archive',archive)
