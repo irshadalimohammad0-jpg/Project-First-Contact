@@ -18,7 +18,7 @@ jobs:
       - run: pip install numpy scipy h5py hdf5plugin
       - name: Retrieve published telescope recording
         run: |
-          curl --fail --location --retry 2 --connect-timeout 20 --max-time 240 --max-filesize 60000000 https://blpd0.ssl.berkeley.edu/Voyager_data/Voyager1.single_coarse.fine_res.h5 -o voyager.h5
+          curl --proto '=http,https' --proto-redir '=http,https' --fail --location --retry 2 --connect-timeout 20 --max-time 240 --max-filesize 60000000 http://blpd0.ssl.berkeley.edu/Voyager_data/Voyager1.single_coarse.fine_res.h5 -o voyager.h5
           echo 'c9a9a54f4140e3754ffb2455fae4eeb2eb70c8207123116ee953e4fce15c36ac  voyager.h5' | sha256sum -c -
       - name: Independent blind frequency scan
         run: python survey.py voyager.h5 --max-drift 1 --output voyager_report.json
