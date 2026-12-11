@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - '.github/workflows/voyager.yml'
+      - 'engine.py'
+      - 'survey.py'
   workflow_dispatch:
 permissions:
   contents: read
