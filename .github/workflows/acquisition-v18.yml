@@ -73,6 +73,21 @@ jobs:
               f=np.fft.fftshift(np.fft.fftfreq(len(iq),1/g['core:sample_rate']))
               idx=int(np.argmax(power)); floor=float(np.median(power)); peak_db=float(10*np.log10(max(power[idx],1e-30)/max(floor,1e-30)))
               report['archive_spectrum']={'peak_offset_hz':float(f[idx]),'peak_to_median_db':peak_db,'bin_width_hz':float(g['core:sample_rate']/len(iq)),'classification':'unverified spectral candidate'}
+              # Local baseline suppresses bandpass shape; persistence is not identity.
+              n=8192; blocks=iq[:len(iq)//n*n].reshape(-1,n)
+              spectra=np.abs(np.fft.fftshift(np.fft.fft(blocks*np.hanning(n),axis=1),axes=1))**2
+              avg=spectra.mean(axis=0); freq=np.fft.fftshift(np.fft.fftfreq(n,1/g['core:sample_rate']))
+              valid=(np.abs(freq)<0.4*g['core:sample_rate']) & (np.abs(freq)>50)
+              scores=np.zeros(n)
+              for k in np.flatnonzero(valid):
+                  local=np.r_[avg[max(0,k-32):max(0,k-3)],avg[k+4:k+33]]
+                  scores[k]=avg[k]/max(float(np.median(local)),1e-30)
+              k=int(np.argmax(scores)); neighbors=slice(max(0,k-1),k+2)
+              per=[]
+              for sp in spectra:
+                  local=np.r_[sp[max(0,k-32):max(0,k-3)],sp[k+4:k+33]]
+                  per.append(float(10*np.log10(max(float(sp[neighbors].max()),1e-30)/max(float(np.median(local)),1e-30))))
+              report['carrier_candidate']={'offset_hz':float(freq[k]),'local_peak_ratio_db':float(10*np.log10(max(scores[k],1e-30))),'segment_count':len(per),'segments_above_6db':sum(v>=6 for v in per),'segment_ratios_db':per,'identity_verified':False,'threshold_note':'exploratory; not calibrated for false alarms'}
               return {'mode':'archived human spacecraft','source':base,'credit':'CAMRAS Dwingeloo Radio Telescope CC BY 4.0','sample_rate':g['core:sample_rate'],'complex_samples':len(a)//2,'sha256':hashlib.sha256(data).hexdigest(),'rms':math.sqrt(sum(x*x for x in a)/len(a)),'signal_identified':False}
           check('ogg_fixture',fixture)
           check('voyager_archive',archive)
