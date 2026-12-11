@@ -1,0 +1,74 @@
+name: Doppler carrier search
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/doppler-v23.yml']
+permissions:
+  contents: read
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - run: sudo apt-get update && sudo apt-get install -y python3-numpy
+      - run: |
+          python3 - <<'PY'
+          import numpy as np, urllib.request as u, json, hashlib, traceback
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin,urlsplit
+          root='https://data.camras.nl/satellites/raw/'
+          report={'identity_verified':False,'live_verified':False,'archives':[],'errors':[]}
+          class Links(HTMLParser):
+              def __init__(self): super().__init__(); self.links=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='a': self.links.append(dict(attrs).get('href',''))
+          def get(url,n,headers={}):
+              with u.urlopen(u.Request(url,headers=headers),timeout=15) as r:
+                  return r.read(n),r.status,r.headers
+          def search(z,fs,rate):
+              n=len(z); t=np.arange(n)/fs
+              z=z-z.mean()
+              p=abs(np.fft.fftshift(np.fft.fft(z*np.hanning(n))))**2
+              f=np.fft.fftshift(np.fft.fftfreq(n,1/fs))
+              k=np.argmax(p); stationary=float(f[k])
+              # Keep unmodified comparison; suppress only the strongest fixed-frequency tone.
+              z=z-np.mean(z*np.exp(-2j*np.pi*stationary*t))*np.exp(2j*np.pi*stationary*t)
+              q=abs(np.fft.fftshift(np.fft.fft(z*np.exp(-1j*np.pi*rate*t*t)*np.hanning(n))))**2
+              valid=(abs(f)<.4*fs)&(abs(f)>50)&(abs(f-stationary)>max(5,abs(rate)*t[-1]+2))
+              idx=int(np.argmax(np.where(valid,q,0)))
+              return {'strongest_stationary_hz':stationary,'candidate_hz':float(f[idx]),'ratio_db':float(10*np.log10(max(q[idx],1e-30)/max(np.median(q[valid]),1e-30))),'trial_rate_hz_s':rate}
+          try:
+              rng=np.random.default_rng(23); fs=50000; t=np.arange(fs*4)/fs
+              z=rng.normal(size=len(t))+1j*rng.normal(size=len(t))+3*np.exp(2j*np.pi*11128*t)+.1*np.exp(2j*np.pi*1234*t-1j*np.pi*.2954*t*t)
+              report['synthetic']=search(z,fs,-.2954)
+              report['synthetic']['passed']=abs(report['synthetic']['candidate_hz']-1234)<1
+          except Exception: report['errors'].append(traceback.format_exc())
+          urls=[root+'voyager_2024_12_08_14_17_44_8419.989MHz_0.05Msps_ci16_le.sigmf-meta']
+          try:
+              raw,_,_=get(root,1048576); parser=Links(); parser.feed(raw.decode('utf8','replace'))
+              for href in parser.links:
+                  url=urljoin(root,href); p=urlsplit(url)
+                  if p.scheme=='https' and p.netloc=='data.camras.nl' and p.path.startswith('/satellites/raw/') and 'voyager' in p.path.lower() and p.path.endswith('.sigmf-meta'): urls.append(url)
+          except Exception: report['errors'].append(traceback.format_exc())
+          for url in list(dict.fromkeys(urls))[:3]:
+              row={'source':url,'mode':'archived human spacecraft target'}; report['archives'].append(row)
+              try:
+                  raw,_,_=get(url,262144); meta=json.loads(raw); g=meta['global']; cap=meta['captures'][0]
+                  fs=int(g['core:sample_rate']); assert g['core:datatype']=='ci16_le' and cap['core:sample_start']==0
+                  rate=float(g['tracker:doppler_rate']); n=min(fs*4,1000000); size=n*4
+                  row.update(center_hz=cap['core:frequency'],sample_rate=fs,metadata_sha256=hashlib.sha256(raw).hexdigest(),windows=[])
+                  for sec in (0,30,60):
+                      offset=sec*fs*4; end=offset+size-1
+                      data,status,h=get(url.replace('.sigmf-meta','.sigmf-data'),size,{'Range':f'bytes={offset}-{end}'})
+                      assert status==206 and h.get('Content-Range','').startswith(f'bytes {offset}-{end}/') and len(data)==size
+                      a=np.frombuffer(data,dtype='<i2').reshape(-1,2).astype(float); z=a[:,0]+1j*a[:,1]
+                      row['windows'].append({'seconds':sec,'sha256':hashlib.sha256(data).hexdigest(),'zero_drift':search(z,fs,0),'predicted_drift':search(z,fs,rate)})
+              except Exception: row['error']=traceback.format_exc()
+          print(json.dumps(report,indent=2)); open('doppler-v23.json','w').write(json.dumps(report,indent=2))
+          if not report.get('synthetic',{}).get('passed') or len(report['archives'])<2 or any('error' in x for x in report['archives']): raise SystemExit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: doppler-v23
+          path: doppler-v23.json
