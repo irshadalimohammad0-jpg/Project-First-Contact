@@ -1,0 +1,41 @@
+name: Voyager real observation calibration
+on:
+  push:
+    paths:
+      - '.github/workflows/voyager.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install numpy scipy h5py hdf5plugin
+      - name: Retrieve published telescope recording
+        run: |
+          curl --fail --location --retry 2 --connect-timeout 20 --max-time 240 --max-filesize 60000000 https://blpd0.ssl.berkeley.edu/Voyager_data/Voyager1.single_coarse.fine_res.h5 -o voyager.h5
+          echo 'c9a9a54f4140e3754ffb2455fae4eeb2eb70c8207123116ee953e4fce15c36ac  voyager.h5' | sha256sum -c -
+      - name: Independent blind frequency scan
+        run: python survey.py voyager.h5 --max-drift 1 --output voyager_report.json
+      - name: Compare with published reference
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open('voyager_report.json'))
+          matches=[c for c in r['candidates'] if abs(c['frequency_hz']-8419297028)<30 and abs(c['drift_hz_s']+0.373093)<0.06]
+          print('Reference matches:',matches)
+          r['reference_matches']=matches
+          r['calibration_pass']=bool(matches)
+          json.dump(r,open('voyager_report.json','w'),indent=2)
+          assert matches, 'Reference not recovered within declared tolerance'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voyager-evidence
+          path: voyager_report.json
