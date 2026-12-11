@@ -1,0 +1,17 @@
+name: Scheduler heartbeat
+on:
+  push:
+    paths: ['.github/workflows/heartbeat-v23.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '23 * * * *'
+permissions:
+  contents: read
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          date -u
+          echo "trigger=$GITHUB_EVENT_NAME sha=$GITHUB_SHA"
