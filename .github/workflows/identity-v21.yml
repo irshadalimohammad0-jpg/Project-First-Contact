@@ -9,13 +9,13 @@ permissions:
 jobs:
   experiment:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 25
     steps:
       - run: sudo apt-get update && sudo apt-get install -y python3-numpy
       - name: Measure and compare
         run: |
           python3 - <<'PY'
-          import numpy as np, urllib.request as u, urllib.parse, json, hashlib, datetime, csv, signal
+          import numpy as np, urllib.request as u, urllib.parse, json, hashlib, datetime, csv, signal, traceback
           report={'identity_verified':False,'mode':'archived','errors':{}}
           def timeout(*a): raise TimeoutError('deadline')
           signal.signal(signal.SIGALRM,timeout)
@@ -37,41 +37,56 @@ jobs:
               raw,_,_=get(base+'.sigmf-meta',262144)
               meta=json.loads(raw); g=meta['global']; cap=meta['captures'][0]
               fs=float(g['core:sample_rate']); center=float(cap['core:frequency'])
-              assert g['core:datatype']=='ci16_le' and cap['core:sample_start']==0
-              start=datetime.datetime.fromisoformat(cap['core:datetime'].replace('Z','+00:00'))
-              assert start.tzinfo is not None
+              open('raw-metadata.json','wb').write(raw)
               report['metadata']={'global':g,'capture':cap,'sha256':hashlib.sha256(raw).hexdigest()}
-              rows=[]
+              assert g['core:datatype']=='ci16_le', 'unexpected datatype'
+              assert cap['core:sample_start']==0, 'nonzero sample start'
+              start=datetime.datetime.fromisoformat(cap['core:datetime'].replace('Z','+00:00'))
+              if start.tzinfo is None:
+                  start=start.replace(tzinfo=datetime.timezone.utc)
+                  report['timestamp_assumption']='UTC assumed for timezone-less source timestamp; not independently verified'
+              report['metadata']={'global':g,'capture':cap,'sha256':hashlib.sha256(raw).hexdigest()}
+              rows=[]; report['windows']=rows
               for sec in (0,30,60):
                   n=int(fs*4); offset=int(sec*fs)*4; end=offset+n*4-1
                   raw,status,h=get(base+'.sigmf-data',n*4,{'Range':f'bytes={offset}-{end}'})
                   assert status==206 and h.get('Content-Range','').startswith(f'bytes {offset}-{end}/') and len(raw)==n*4
                   a=np.frombuffer(raw,dtype='<i2').reshape(-1,2).astype(float)
                   f,score=peak(a[:,0]+1j*a[:,1],fs)
-                  rows.append({'seconds':sec+2,'offset_hz':f,'absolute_hz':center+f,'ratio_db':score,'sha256':hashlib.sha256(raw).hexdigest()})
+                  z=a[:,0]+1j*a[:,1]; z-=z.mean()
+                  power=abs(np.fft.fftshift(np.fft.fft(z*np.hanning(len(z)))))**2
+                  freq=np.fft.fftshift(np.fft.fftfreq(len(z),1/fs)); power[(abs(freq)<=50)|(abs(freq)>=.4*fs)]=0
+                  candidates=[]
+                  for _ in range(5):
+                      k=int(np.argmax(power)); candidates.append(float(freq[k])); power[max(0,k-40):k+41]=0
+                  rows.append({'candidates_hz':candidates,'seconds':sec+2,'offset_hz':f,'absolute_hz':center+f,'ratio_db':score,'sha256':hashlib.sha256(raw).hexdigest()})
               report['windows']=rows
               report['peak_drift_hz_per_s']=float(np.polyfit([x['seconds'] for x in rows],[x['offset_hz'] for x in rows],1)[0])
+          except Exception: report['errors']['archive']=traceback.format_exc()
+          try:
+              start=datetime.datetime(2024,12,8,14,17,44,tzinfo=datetime.timezone.utc)
               params={'format':'json','COMMAND':"'-31'",'EPHEM_TYPE':'OBSERVER','CENTER':"'coord@399'",'COORD_TYPE':'GEODETIC','SITE_COORD':"'6.396,52.813,0.025'",'START_TIME':start.strftime('%Y-%m-%d %H:%M:%S'),'STOP_TIME':(start+datetime.timedelta(minutes=2)).strftime('%Y-%m-%d %H:%M:%S'),'STEP_SIZE':"'1 min'",'QUANTITIES':"'20'",'CSV_FORMAT':'YES','RANGE_UNITS':'KM','TIME_DIGITS':'SECONDS'}
               url='https://ssd.jpl.nasa.gov/api/horizons.api?'+urllib.parse.urlencode(params)
-              raw,_,_=get(url,262144); j=json.loads(raw); t=j['result']
+              raw,_,_=get(url,262144); open('raw-horizons.json','wb').write(raw); j=json.loads(raw); t=j['result']
               assert 'Voyager 1' in t and '$$SOE' in t and '$$EOE' in t
               lines=list(csv.reader(t.split('$$SOE')[1].split('$$EOE')[0].strip().splitlines()))
               rates=[float([v.strip() for v in row if v.strip()][-1]) for row in lines]
               assert len(rates)>=3 and all(abs(v)<100 for v in rates)
               pred=[-8420000000*v/299792.458 for v in rates]
               report['horizons']={'signature':j.get('signature'),'raw_table':lines,'range_rate_km_s':rates,'one_way_nominal_shift_hz':pred,'predicted_drift_hz_s':(pred[1]-pred[0])/60,'site_approximate':True,'model':'illustrative fixed emitted 8.420 GHz; transmitter mode and uplink unknown'}
-              report['drift_residual_hz_s']=report['peak_drift_hz_per_s']-report['horizons']['predicted_drift_hz_s']
-          except Exception as e: report['errors']['archive_or_horizons']=repr(e)
+              if 'peak_drift_hz_per_s' in report: report['drift_residual_hz_s']=report['peak_drift_hz_per_s']-report['horizons']['predicted_drift_hz_s']
+          except Exception: report['errors']['horizons']=traceback.format_exc()
           try:
-              rng=np.random.default_rng(210); n=8192; fs=50000; noise=[]; injected=[]
-              for i in range(200):
+              rng=np.random.default_rng(210); n=200000; fs=50000; noise=[]; injected=[]
+              for i in range(10000):
                   z=rng.normal(size=n)+1j*rng.normal(size=n)
                   noise.append(peak(z,fs)[1])
-                  f=1234; tone=.2*np.exp(2j*np.pi*f*np.arange(n)/fs)
-                  injected.append(peak(z+tone,fs))
-              threshold=float(np.quantile(noise[:100],.99))
-              report['calibration']={'threshold_db':threshold,'training_noise_trials':100,'holdout_noise_trials':100,'holdout_false_alarms':sum(v>=threshold for v in noise[100:]),'injected_trials':100,'holdout_recovered':sum(abs(f-1234)<=fs/n and s>=threshold for f,s in injected[100:]),'scope':'white Gaussian noise only; not telescope RFI; different FFT length from archive'}
-          except Exception as e: report['errors']['calibration']=repr(e)
+                  if i>=9900:
+                      f=1234; tone=.02*np.exp(2j*np.pi*f*np.arange(n)/fs)
+                      injected.append(peak(z+tone,fs))
+              threshold=float(np.quantile(noise[:5000],.99))
+              report['calibration']={'threshold_db':threshold,'training_noise_trials':5000,'holdout_noise_trials':5000,'holdout_false_alarms':sum(v>=threshold for v in noise[5000:]),'injected_trials':100,'holdout_recovered':sum(abs(f-1234)<=fs/n and s>=threshold for f,s in injected),'scope':'white Gaussian noise only; not telescope RFI; matching archive FFT length'}
+          except Exception: report['errors']['calibration']=traceback.format_exc()
           print(json.dumps(report,indent=2,default=str))
           open('identity-v21.json','w').write(json.dumps(report,indent=2,default=str))
           if report['errors']: raise SystemExit(1)
@@ -80,4 +95,7 @@ jobs:
         if: always()
         with:
           name: identity-v21
-          path: identity-v21.json
+          path: |
+            identity-v21.json
+            raw-metadata.json
+            raw-horizons.json
