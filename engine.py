@@ -1,14 +1,16 @@
 """Narrowband track scoring extracted from the local research engine."""
 import numpy as np
-from scipy.ndimage import median_filter
 
 def scores(a, shifts):
     a=np.asarray(a,float)
     if a.ndim!=2 or min(a.shape)<16 or not np.isfinite(a).all():
         raise ValueError('Invalid spectrum')
     nt,nf=a.shape
-    baseline=median_filter(np.median(a,axis=0),size=21,mode='reflect')
+    baseline=np.median(a,axis=0)
     z=a-baseline
+    channel_scale=1.4826*np.median(np.abs(z),axis=0)
+    floor=max(float(np.median(channel_scale))*0.25,1e-12)
+    z=z/np.maximum(channel_scale,floor)
     z-=np.median(z,axis=1,keepdims=True)
     scale=1.4826*np.median(np.abs(z-np.median(z)))
     z=z/max(scale,1e-12)
