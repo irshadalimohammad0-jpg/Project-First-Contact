@@ -1,0 +1,79 @@
+name: Independent acquisition validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/acquisition-v18.yml'
+  schedule:
+    - cron: '19 2 * * *'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate independent acquisition paths
+        run: |
+          python - <<'PY'
+          import socket, ssl, urllib.request, json, hashlib, subprocess, math, array, sys, datetime, signal
+          report={'trigger':__import__('os').environ.get('GITHUB_EVENT_NAME'),'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'live_verified':False,'results':{}}
+          def check(name, fn):
+              try: report['results'][name]=fn()
+              except Exception as e: report['results'][name]={'error':str(e)}
+          def deadline(*args): raise TimeoutError('absolute deadline')
+          signal.signal(signal.SIGALRM,deadline)
+          def read(url,limit,headers={}):
+              signal.alarm(20)
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=10) as r:
+                      return r.read(limit),r.status,r.headers
+              finally: signal.alarm(0)
+          def network():
+              host='raps.mbo.org.au'; out={}
+              signal.alarm(20)
+              try:
+                  try: out['dns']=sorted(set(x[4][0] for x in socket.getaddrinfo(host,8000,type=socket.SOCK_STREAM)))
+                  except Exception as e: out['dns_error']=str(e)
+                  for port in (8000,443):
+                      try:
+                          with socket.create_connection((host,port),timeout=4) as s:
+                              out[str(port)]={'tcp':True}
+                              try:
+                                  with ssl.create_default_context().wrap_socket(s,server_hostname=host) as t: out[str(port)]['tls']=t.version()
+                              except Exception as e: out[str(port)]['tls_error']=str(e)
+                      except Exception as e: out[str(port)]={'tcp_error':str(e)}
+              finally: signal.alarm(0)
+              return out
+          def fixture():
+              ogg=subprocess.check_output(['ffmpeg','-v','error','-f','lavfi','-i','sine=frequency=1000:sample_rate=8000','-t','1','-c:a','libvorbis','-f','ogg','pipe:1'],timeout=15)
+              assert ogg.startswith(b'OggS') and b'vorbis' in ogg[:4096]
+              pcm=subprocess.check_output(['ffmpeg','-v','error','-protocol_whitelist','pipe','-i','pipe:0','-ac','1','-ar','8000','-f','s16le','pipe:1'],input=ogg,timeout=15)
+              a=array.array('h',pcm)
+              if sys.byteorder!='little': a.byteswap()
+              crossings=sum(x<=0<y for x,y in zip(a,a[1:]))
+              hz=crossings*8000/len(a)
+              assert 980<hz<1020 and 7000<=len(a)<=9000
+              return {'mode':'synthetic','samples':len(a),'frequency_hz':hz,'passed':True}
+          def archive():
+              base='https://data.camras.nl/satellites/raw/voyager_2024_12_08_14_17_44_8419.989MHz_0.05Msps_ci16_le'
+              raw,_,_=read(base+'.sigmf-meta',262144)
+              meta=json.loads(raw); g=meta['global']; assert g['core:datatype']=='ci16_le'
+              data,status,h=read(base+'.sigmf-data',262144,{'Range':'bytes=0-262143'})
+              assert status==206 and h.get('Content-Range','').startswith('bytes 0-') and len(data)==262144
+              a=array.array('h',data)
+              if sys.byteorder!='little': a.byteswap()
+              return {'mode':'archived human spacecraft','source':base,'credit':'CAMRAS Dwingeloo Radio Telescope CC BY 4.0','sample_rate':g['core:sample_rate'],'complex_samples':len(a)//2,'sha256':hashlib.sha256(data).hexdigest(),'rms':math.sqrt(sum(x*x for x in a)/len(a)),'signal_identified':False}
+          check('ogg_fixture',fixture)
+          check('voyager_archive',archive)
+          check('network',network)
+          check('radio_jove_catalogue',lambda: {'http_status':read('https://radiojove.net/archive/',4096)[1],'mode':'catalogue only'})
+          print(json.dumps(report,indent=2))
+          open('acquisition-v18.json','w').write(json.dumps(report,indent=2))
+          if any('error' in report['results'][k] for k in ('ogg_fixture','voyager_archive')): sys.exit(1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: acquisition-v18
+          path: acquisition-v18.json
