@@ -1,0 +1,40 @@
+name: Radio source monitor
+on:
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/source-monitor.yml'
+permissions:
+  contents: read
+concurrency:
+  group: radio-source-monitor
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check public observation catalogues
+        run: |
+          python - <<'PY'
+          import urllib.request, json, hashlib, datetime
+          sources={'mbo_archive':'https://rag.mbo.org.au/archive/','camras_archive':'https://data.camras.nl/','radio_jove_archive':'https://radiojove.net/archive/'}
+          report={'checked_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'mode':'catalogue availability only','live_receiver_connected':False,'observations_processed':0,'sources':{}}
+          for name,url in sources.items():
+              try:
+                  req=urllib.request.Request(url,headers={'User-Agent':'ProjectFirstContact research catalogue check'})
+                  with urllib.request.urlopen(req,timeout=15) as r:
+                      data=r.read(262144)
+                      report['sources'][name]={'http_status':r.status,'final_url':r.url,'last_modified':r.headers.get('Last-Modified'),'prefix_sha256':hashlib.sha256(data).hexdigest(),'bytes_sampled':len(data)}
+              except Exception as e:
+                  report['sources'][name]={'error':str(e)}
+          print(json.dumps(report,indent=2))
+          open('source-status.json','w').write(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-status
+          path: source-status.json
+          retention-days: 3
