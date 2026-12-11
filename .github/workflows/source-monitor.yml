@@ -19,7 +19,7 @@ jobs:
       - name: Check public observation catalogues
         run: |
           python - <<'PY'
-          import urllib.request, json, hashlib, datetime, sys, os, urllib.parse, subprocess, shutil, array, math
+          import urllib.request, json, hashlib, datetime, sys, os, urllib.parse, subprocess, shutil, array, math, re, signal
           from html.parser import HTMLParser
           sources={'mbo_archive':'https://rag.mbo.org.au/archive/','camras_archive':'https://data.camras.nl/','radio_jove_archive':'https://radiojove.net/archive/'}
           report={'checked_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'mode':'catalogue availability only','live_receiver_connected':False,'observations_processed':0,'trigger':os.environ.get('GITHUB_EVENT_NAME'),'sources':{}}
@@ -47,11 +47,17 @@ jobs:
           opener=urllib.request.build_opener(NoRedirect())
           def allowed(url):
               p=urllib.parse.urlsplit(url)
+              if url=='http://raps.mbo.org.au:8000/jove.ogg': return True
+              if url=='https://raps.mbo.org.au:8000/jove.ogg': return True
               return p.scheme=='https' and p.hostname=='rag.mbo.org.au' and p.port in (None,443) and not p.username and not p.password
           def get(url, limit):
               if not allowed(url): raise ValueError('URL outside provider allowlist')
-              with opener.open(urllib.request.Request(url,headers={'User-Agent':'ProjectFirstContact bounded research probe'}),timeout=8) as r:
-                  return r.read(limit),r.headers.get_content_type()
+              def deadline(*args): raise TimeoutError('absolute read deadline')
+              signal.signal(signal.SIGALRM,deadline); signal.alarm(12)
+              try:
+                  with opener.open(urllib.request.Request(url,headers={'User-Agent':'ProjectFirstContact bounded research probe'}),timeout=8) as r:
+                      return r.read(limit),r.headers.get_content_type()
+              finally: signal.alarm(0)
           try:
               candidates=[]
               for page in ('https://rag.mbo.org.au/jove_audio/','https://rag.mbo.org.au/jove/'):
@@ -60,17 +66,33 @@ jobs:
                   stream.setdefault('pages',[]).append({'url':page,'mime':mime,'audio_tags':parser.urls,'script_refs':parser.scripts,'sha256':hashlib.sha256(raw).hexdigest()})
                   candidates.extend(urllib.parse.urljoin(page,x) for x in parser.urls)
               stream['discovered_urls']=list(dict.fromkeys(candidates))
-              for url in stream['discovered_urls'][:3]:
+              stream['player_scripts']=[]
+              for path in ('/dynamic/spec/main.js','/dynamic/spec/date_time.js'):
+                  try:
+                      raw,mime=get('https://rag.mbo.org.au'+path,131072)
+                      js=raw.decode('utf-8','replace')
+                      stream['player_scripts'].append({'path':path,'sha256':hashlib.sha256(raw).hexdigest(),'relevant_lines':[line[:500] for line in js.splitlines() if re.search(r'ogg|AudioContext|fetch\\(|XMLHttpRequest|WebSocket|timestamp',line,re.I)][:20]})
+                  except Exception as e: stream['player_scripts'].append({'path':path,'error':str(e)})
+              stream['attempts']=[]
+              if 'http://raps.mbo.org.au:8000/jove.ogg' in candidates:
+                  candidates=['https://raps.mbo.org.au:8000/jove.ogg','http://raps.mbo.org.au:8000/jove.ogg']
+              else: candidates=[]
+              for url in candidates[:2]:
                   if not allowed(url): continue
-                  data,mime=get(url,262144)
-                  if not mime.startswith('audio/') or not data: continue
+                  try:
+                      data,mime=get(url,65536)
+                  except Exception as e:
+                      stream['attempts'].append({'url':url,'error':str(e)}); continue
+                  ogg=data.startswith(b'OggS') and (b'vorbis' in data[:4096] or b'OpusHead' in data[:4096])
+                  stream['attempts'].append({'url':url,'mime':mime,'bytes':len(data),'ogg_signature':ogg,'transport_authenticated':url.startswith('https:')})
+                  if not ogg or mime not in ('audio/ogg','application/ogg','audio/vorbis','audio/opus'): continue
                   stream.update(status='audio_bytes_received',url=url,mime=mime,bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
                   if not shutil.which('ffmpeg'): raise RuntimeError('ffmpeg unavailable')
                   decoded=subprocess.run(['ffmpeg','-nostdin','-v','error','-protocol_whitelist','pipe','-i','pipe:0','-t','3','-ac','1','-ar','8000','-f','s16le','pipe:1'],input=data,capture_output=True,timeout=12)
                   pcm=array.array('h'); pcm.frombytes(decoded.stdout[:48000])
                   if sys.byteorder!='little': pcm.byteswap()
                   if decoded.returncode==0 and len(pcm)>=800:
-                      stream.update(status='audio_decoded',samples=len(pcm),sample_rate=8000,rms=math.sqrt(sum(x*x for x in pcm)/len(pcm)),freshness_verified=False)
+                      stream.update(status='audio_decoded',samples=len(pcm),sample_rate=8000,rms=math.sqrt(sum(x*x for x in pcm)/len(pcm)),freshness_verified=False,transport_authenticated=url.startswith('https:'))
                       break
                   stream['decode_error']=decoded.stderr.decode('utf-8','replace')[:500]
               if stream['status']!='audio_decoded': stream['error']='No verified decodable provider audio; inspect published script references'
