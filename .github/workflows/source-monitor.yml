@@ -114,4 +114,16 @@ jobs:
         with:
           name: source-status
           path: source-status.json
-          retention-days: 3
+          retention-days: 90
+          if-no-files-found: error
+  preserve:
+    needs: probe
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/preserve-evidence.yml
+    with:
+      kind: source-monitor
+      artifact: source-status
+      required_report: source-status.json
+      source_result: ${{ needs.probe.result }}

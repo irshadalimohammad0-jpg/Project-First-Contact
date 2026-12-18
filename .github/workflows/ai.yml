@@ -17,8 +17,22 @@ jobs:
       - run: pip install numpy scikit-learn joblib
       - run: python ai_ranker.py
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: first-contact-ai
           path: |
             ai_model.joblib
             ai_validation.json
+          retention-days: 90
+          if-no-files-found: error
+  preserve:
+    needs: train
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/preserve-evidence.yml
+    with:
+      kind: ai
+      artifact: first-contact-ai
+      required_report: ai_validation.json
+      source_result: ${{ needs.train.result }}

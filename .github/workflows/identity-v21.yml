@@ -99,3 +99,17 @@ jobs:
             identity-v21.json
             raw-metadata.json
             raw-horizons.json
+          retention-days: 90
+          if-no-files-found: error
+  preserve:
+    needs: experiment
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/preserve-evidence.yml
+    with:
+      kind: identity-v21
+      artifact: identity-v21
+      required_report: identity-v21.json
+      optional_reports: 'raw-metadata.json raw-horizons.json'
+      source_result: ${{ needs.experiment.result }}

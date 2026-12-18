@@ -1,0 +1,138 @@
+name: Preserve research evidence
+on:
+  workflow_call:
+    inputs:
+      kind:
+        required: true
+        type: string
+      artifact:
+        required: true
+        type: string
+      required_report:
+        required: true
+        type: string
+      optional_reports:
+        required: false
+        default: ''
+        type: string
+      source_result:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Download this run's report artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+          path: ${{ runner.temp }}/pfc-artifact
+      - name: Check out dedicated evidence branch
+        uses: actions/checkout@v4
+        with:
+          ref: evidence-archive
+          fetch-depth: 0
+          path: evidence-store
+      - name: Validate and preserve bounded JSON reports
+        working-directory: evidence-store
+        env:
+          KIND: ${{ inputs.kind }}
+          REQUIRED_REPORT: ${{ inputs.required_report }}
+          OPTIONAL_REPORTS: ${{ inputs.optional_reports }}
+          SOURCE_RESULT: ${{ inputs.source_result }}
+          ARTIFACT: ${{ inputs.artifact }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re
+          e = os.environ
+          kind = e['KIND']
+          allowed = {
+              'source-monitor': {'source-status.json'},
+              'acquisition-v18': {'acquisition-v18.json'},
+              'doppler-v23': {'doppler-v23.json'},
+              'identity-v21': {'identity-v21.json','raw-metadata.json','raw-horizons.json'},
+              'ai': {'ai_validation.json'},
+              'integration': {'integration_report.json','ai_validation.json'},
+              'test': {'validation.json'},
+              'voyager': {'voyager_report.json'},
+          }
+          run_id, attempt = e['GITHUB_RUN_ID'], e['GITHUB_RUN_ATTEMPT']
+          assert kind in allowed and run_id.isdecimal() and attempt.isdecimal()
+          required = e['REQUIRED_REPORT']
+          optional = e['OPTIONAL_REPORTS'].split()
+          names = [required, *optional]
+          assert len(set(names)) == len(names) and set(names) <= allowed[kind]
+          source = pathlib.Path(e['RUNNER_TEMP']) / 'pfc-artifact'
+          dest = pathlib.Path('reports') / kind / (run_id + '-' + attempt)
+          if dest.exists():
+              raise RuntimeError('Run archive already exists; refusing to overwrite')
+          files, missing = {}, []
+          for name in names:
+              p = source / name
+              if not p.is_file() or p.is_symlink():
+                  if name == required:
+                      raise FileNotFoundError('Missing required report: ' + name)
+                  missing.append(name)
+                  continue
+              if p.stat().st_size > 1048576:
+                  raise ValueError('Report exceeds 1 MiB: ' + name)
+              data = p.read_bytes()
+              json.loads(data)
+              if re.search(rb'(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN [^-]*PRIVATE KEY-----)', data):
+                  raise ValueError('Potential credential in report; refusing public archive')
+              files[name] = data
+          metadata = {
+              'schema': 1, 'workflow': e['GITHUB_WORKFLOW'], 'kind': kind,
+              'run_id': int(run_id), 'run_attempt': int(attempt),
+              'source_commit': e['GITHUB_SHA'], 'trigger': e['GITHUB_EVENT_NAME'],
+              'source_job_result': e['SOURCE_RESULT'],
+              'source': 'Original JSON report bytes from this run artifact; not the ZIP',
+              'artifact_name': e['ARTIFACT'],
+              'run_url': 'https://github.com/' + e['GITHUB_REPOSITORY'] + '/actions/runs/' + run_id,
+              'missing_optional_reports': missing,
+              'classification': 'Research/diagnostic report only; original mode and identity flags apply; not raw data or proof of live reception',
+          }
+          files['provenance.json'] = (json.dumps(metadata, indent=2) + '\n').encode()
+          checksums = ''.join(hashlib.sha256(data).hexdigest() + '  ' + name + '\n' for name,data in sorted(files.items()))
+          dest.mkdir(parents=True)
+          for name,data in files.items():
+              (dest / name).write_bytes(data)
+          (dest / 'SHA256SUMS').write_text(checksums, encoding='utf-8')
+          PY
+          dir="reports/$KIND/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          (cd "$dir" && sha256sum -c SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$dir"
+          git commit -m "Archive $KIND run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT [skip ci]"
+          pushed=false
+          for retry in 1 2 3 4 5; do
+            if git push origin HEAD:refs/heads/evidence-archive; then
+              pushed=true
+              break
+            fi
+            sleep "$((retry * 2))"
+            git fetch origin refs/heads/evidence-archive
+            git rebase FETCH_HEAD
+          done
+          if [ "$pushed" != true ]; then
+            echo '::error::Evidence archive push failed'
+            exit 1
+          fi
+          saved="$(git rev-parse HEAD)"
+          git fetch origin refs/heads/evidence-archive
+          git merge-base --is-ancestor "$saved" FETCH_HEAD
+          (cd "$dir" && sha256sum -c SHA256SUMS)
+          printf 'Evidence preserved: %s/tree/evidence-archive/%s\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$dir" >> "$GITHUB_STEP_SUMMARY"
+      - name: Report preservation failure
+        if: failure()
+        run: |
+          echo '::error::Durable evidence preservation failed; inspect this run before artifact expiration.'
+          echo 'Evidence backup FAILED. Recover the report from this run artifact or job log before expiry.' >> "$GITHUB_STEP_SUMMARY"

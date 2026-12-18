@@ -13,6 +13,20 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python test_survey.py
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: synthetic-validation
           path: validation.json
+          retention-days: 90
+          if-no-files-found: error
+  preserve:
+    needs: test
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/preserve-evidence.yml
+    with:
+      kind: test
+      artifact: synthetic-validation
+      required_report: validation.json
+      source_result: ${{ needs.test.result }}

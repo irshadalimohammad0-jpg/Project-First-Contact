@@ -41,3 +41,16 @@ jobs:
         with:
           name: voyager-evidence
           path: voyager_report.json
+          retention-days: 90
+          if-no-files-found: error
+  preserve:
+    needs: observe
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/preserve-evidence.yml
+    with:
+      kind: voyager
+      artifact: voyager-evidence
+      required_report: voyager_report.json
+      source_result: ${{ needs.observe.result }}

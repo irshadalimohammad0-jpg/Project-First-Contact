@@ -102,3 +102,16 @@ jobs:
         with:
           name: acquisition-v18
           path: acquisition-v18.json
+          retention-days: 90
+          if-no-files-found: error
+  preserve:
+    needs: validate
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/preserve-evidence.yml
+    with:
+      kind: acquisition-v18
+      artifact: acquisition-v18
+      required_report: acquisition-v18.json
+      source_result: ${{ needs.validate.result }}

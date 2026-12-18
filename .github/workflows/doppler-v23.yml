@@ -72,3 +72,16 @@ jobs:
         with:
           name: doppler-v23
           path: doppler-v23.json
+          retention-days: 90
+          if-no-files-found: error
+  preserve:
+    needs: search
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/preserve-evidence.yml
+    with:
+      kind: doppler-v23
+      artifact: doppler-v23
+      required_report: doppler-v23.json
+      source_result: ${{ needs.search.result }}
