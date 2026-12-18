@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "workflow": "Independent acquisition validation",
+  "run_id": 48752740901,
+  "job_id": 149872323029,
+  "source_commit": "b2928eada8722de5c7c827bc4cd91acdb91c38eb",
+  "run_created_utc": "2026-12-11T09:17:51Z",
+  "workflow_conclusion": "success",
+  "source": "GitHub Actions printed JSON; timestamp prefixes removed; recovered report, not original ZIP or raw observation",
+  "job_log_url": "https://github.com/irshadalimohammad0-jpg/Project-First-Contact/actions/runs/48752740901/job/149872323029",
+  "classification": "analysis/validation report; consult original mode and identity flags; not raw measurements or live capture"
+}

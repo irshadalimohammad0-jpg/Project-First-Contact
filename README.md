@@ -1,9 +1,9 @@
-# Project First Contact
+# Project First Contact evidence archive
 
-Experimental astronomical signal detection research. No confirmed extraterrestrial signals or live receiver. Synthetic tests are not real-world validation.
+This branch is intentionally separate from the engineering branch. It contains small JSON reports and provenance/checksums, not raw radio data or model binaries. Git commits are not subject to Actions artifact retention; keep the branch and external backups safe.
 
-Initial milestone: narrowband HDF5 scanner and synthetic validation. Local V1.0 benchmark: 12/12 injected signals recovered. No real observation processed yet.
+Historical recovery: 36 complete printed JSON reports recovered from GitHub Actions job logs. The original ZIP files were not recovered. Timestamp prefixes were stripped and SHA-256 hashes refer to the recovered report text, not the expired ZIP.
 
-Calibration target: https://blpd0.ssl.berkeley.edu/Voyager_data/Voyager1.single_coarse.fine_res.h5
+For each run: `reports/<workflow>/<run-id>-<attempt>/`. Verify with `sha256sum -c SHA256SUMS` within that folder. Future workflows preserve exact report bytes. Check the original mode, observation count, and identity flags; archive access is not live reception, synthetic tests are not astronomical observations, and Voyager is human-made.
 
-Continuous monitoring requires a separate host. No license selected yet.
+The repository is public. Do not commit secrets or private observations. No raw telescope recordings, models, or arbitrary job logs belong here.

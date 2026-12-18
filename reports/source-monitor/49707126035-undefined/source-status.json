@@ -1,0 +1,88 @@
+{
+  "checked_utc": "2026-12-16T03:06:16.443718+00:00",
+  "mode": "catalogue availability only",
+  "live_receiver_connected": false,
+  "observations_processed": 0,
+  "trigger": "schedule",
+  "sources": {
+    "mbo_archive": {
+      "error": "HTTP Error 404: Not Found"
+    },
+    "camras_archive": {
+      "http_status": 200,
+      "final_url": "https://data.camras.nl/",
+      "last_modified": "Wed, 02 Dec 2026 07:18:01 GMT",
+      "prefix_sha256": "4cf0d02dfe79910450ca18f1a1107416b5029dda6fdd3586d990abe5779c1da4",
+      "bytes_sampled": 6796
+    },
+    "radio_jove_archive": {
+      "http_status": 200,
+      "final_url": "https://radiojove.net/archive/",
+      "last_modified": "Fri, 26 Apr 2024 01:12:58 GMT",
+      "prefix_sha256": "ce9908564aa6fed8f059dc552b6bf8b8e57d37e5b85b781af821a1e3127d7ff6",
+      "bytes_sampled": 4136
+    }
+  },
+  "audio_probe": {
+    "page": "https://rag.mbo.org.au/jove_audio/",
+    "mode": "bounded public audio probe",
+    "status": "unverified",
+    "pages": [
+      {
+        "url": "https://rag.mbo.org.au/jove_audio/",
+        "mime": "text/html",
+        "audio_tags": [],
+        "script_refs": [
+          "/dynamic/spec/audiobuffer-slice.js",
+          "/dynamic/spec/chroma.js",
+          "/dynamic/spec/spectrogram.js",
+          "/dynamic/spec/main.js",
+          "https://ajax.googleapis.com/ajax/libs/jquery/1.10.2/jquery.min.js",
+          "/dynamic/spec/date_time.js",
+          "../assets/javascripts/bundle.a5f9d56c.min.js"
+        ],
+        "sha256": "36116919bc1d3b67f61ea446750b707c6193690fd54bb12048ac757506190921"
+      },
+      {
+        "url": "https://rag.mbo.org.au/jove/",
+        "mime": "text/html",
+        "audio_tags": [
+          "http://raps.mbo.org.au:8000/jove.ogg"
+        ],
+        "script_refs": [
+          "../assets/javascripts/bundle.a5f9d56c.min.js"
+        ],
+        "sha256": "465e7104a5943db9d4dd02a5a28bdbc3a7bb01c4aefbff3a8a4eafe8ecd3d0d1"
+      }
+    ],
+    "discovered_urls": [
+      "http://raps.mbo.org.au:8000/jove.ogg"
+    ],
+    "player_scripts": [
+      {
+        "path": "/dynamic/spec/main.js",
+        "error": "HTTP Error 404: Not Found"
+      },
+      {
+        "path": "/dynamic/spec/date_time.js",
+        "error": "HTTP Error 404: Not Found"
+      }
+    ],
+    "attempts": [
+      {
+        "url": "https://raps.mbo.org.au:8000/jove.ogg",
+        "error": "<urlopen error timed out>"
+      },
+      {
+        "url": "http://raps.mbo.org.au:8000/jove.ogg",
+        "error": "<urlopen error timed out>"
+      }
+    ],
+    "error": "No verified decodable provider audio; inspect published script references"
+  },
+  "failed_sources": [
+    "mbo_archive",
+    "mbo_audio_probe"
+  ],
+  "health": "degraded"
+}

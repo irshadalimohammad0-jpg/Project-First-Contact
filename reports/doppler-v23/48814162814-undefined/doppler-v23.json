@@ -1,0 +1,133 @@
+{
+  "identity_verified": false,
+  "live_verified": false,
+  "archives": [
+    {
+      "source": "https://data.camras.nl/satellites/raw/voyager_2024_12_08_14_17_44_8419.989MHz_0.05Msps_ci16_le.sigmf-meta",
+      "mode": "archived human spacecraft target",
+      "center_hz": 8419988872,
+      "sample_rate": 50000,
+      "metadata_sha256": "40349c77bf4f6bb50bf5f52534910e7c677549750b58c7c845705461515691e2",
+      "windows": [
+        {
+          "seconds": 0,
+          "sha256": "5c8c619c816146d6cad7e95db5a0442a4e252cb910c316db02f32c7eea3785de",
+          "zero_drift": {
+            "strongest_stationary_hz": 11128.0,
+            "candidate_hz": -12750.5,
+            "ratio_db": 12.19037109005988,
+            "trial_rate_hz_s": 0
+          },
+          "predicted_drift": {
+            "strongest_stationary_hz": 11128.0,
+            "candidate_hz": -13886.75,
+            "ratio_db": 12.603611613207931,
+            "trial_rate_hz_s": -0.2954
+          }
+        },
+        {
+          "seconds": 30,
+          "sha256": "2c205d3986f72f74550f5f608921e999f24acfb0ca3b40792d4c5c7383d2a3e8",
+          "zero_drift": {
+            "strongest_stationary_hz": 11128.0,
+            "candidate_hz": 172.25,
+            "ratio_db": 12.315274186161744,
+            "trial_rate_hz_s": 0
+          },
+          "predicted_drift": {
+            "strongest_stationary_hz": 11128.0,
+            "candidate_hz": -18107.0,
+            "ratio_db": 12.695721460594001,
+            "trial_rate_hz_s": -0.2954
+          }
+        },
+        {
+          "seconds": 60,
+          "sha256": "efafdfc4c167dfd8b1b848c55651cc38508a0aba509ccc83f681862c2a1c770d",
+          "zero_drift": {
+            "strongest_stationary_hz": 11128.0,
+            "candidate_hz": -19220.25,
+            "ratio_db": 13.10247787570547,
+            "trial_rate_hz_s": 0
+          },
+          "predicted_drift": {
+            "strongest_stationary_hz": 11128.0,
+            "candidate_hz": -19219.5,
+            "ratio_db": 12.969270260100867,
+            "trial_rate_hz_s": -0.2954
+          }
+        }
+      ]
+    },
+    {
+      "source": "https://data.camras.nl/satellites/raw/voyager_2024_12_08_10_57_03_8419.989MHz_0.05Msps_ci16_le.sigmf-meta",
+      "mode": "archived human spacecraft target",
+      "center_hz": 8419988872,
+      "sample_rate": 50000,
+      "metadata_sha256": "249cb975738a476aae01b0d9841f9cc2a533c7f7cb92072871d03d0534c5b73e",
+      "windows": [
+        {
+          "seconds": 0,
+          "sha256": "9b59a14fd8fc577ac0c022bda8a6756711e3b51779363ec041ee9e5e76dbc670",
+          "zero_drift": {
+            "strongest_stationary_hz": 11128.0,
+            "candidate_hz": 9838.5,
+            "ratio_db": 12.396816067415577,
+            "trial_rate_hz_s": 0
+          },
+          "predicted_drift": {
+            "strongest_stationary_hz": 11128.0,
+            "candidate_hz": 15670.0,
+            "ratio_db": 12.544496138301987,
+            "trial_rate_hz_s": -0.4149
+          }
+        },
+        {
+          "seconds": 30,
+          "sha256": "ba0618bc4d0a9ced2fe9193f9c4abff58be94e018ab67dce6c21eb0736d8b612",
+          "zero_drift": {
+            "strongest_stationary_hz": 11128.0,
+            "candidate_hz": 14712.75,
+            "ratio_db": 12.017155269376843,
+            "trial_rate_hz_s": 0
+          },
+          "predicted_drift": {
+            "strongest_stationary_hz": 11128.0,
+            "candidate_hz": 4379.0,
+            "ratio_db": 11.841127510090368,
+            "trial_rate_hz_s": -0.4149
+          }
+        },
+        {
+          "seconds": 60,
+          "sha256": "15153462a0fcb6c55431d298375081ae17e7d55c42f1b6449ec4bd67701f1c5c",
+          "zero_drift": {
+            "strongest_stationary_hz": 11128.0,
+            "candidate_hz": -10254.25,
+            "ratio_db": 12.2998860108876,
+            "trial_rate_hz_s": 0
+          },
+          "predicted_drift": {
+            "strongest_stationary_hz": 11128.0,
+            "candidate_hz": -8958.5,
+            "ratio_db": 12.448362395042254,
+            "trial_rate_hz_s": -0.4149
+          }
+        }
+      ]
+    },
+    {
+      "source": "https://data.camras.nl/satellites/raw/voyager_2024_11_09_12_22_50_8419.500MHz_1.00Msps_ci16_le.sigmf-meta",
+      "mode": "archived human spacecraft target",
+      "error": "Traceback (most recent call last):\n  File \"<stdin>\", line 43, in <module>\nKeyError: 'tracker:doppler_rate'\n"
+    }
+  ],
+  "errors": [],
+  "synthetic": {
+    "strongest_stationary_hz": 11128.0,
+    "candidate_hz": 1234.0,
+    "ratio_db": 29.431749487758708,
+    "trial_rate_hz_s": -0.2954,
+    "passed": true
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "identity_verified": false,
+  "mode": "archived",
+  "errors": {
+    "archive_or_horizons": "AssertionError()"
+  },
+  "calibration": {
+    "threshold_db": 12.699711691754011,
+    "training_noise_trials": 100,
+    "holdout_noise_trials": 100,
+    "holdout_false_alarms": 1,
+    "injected_trials": 100,
+    "holdout_recovered": 100,
+    "scope": "white Gaussian noise only; not telescope RFI; different FFT length from archive"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "workflow": "Carrier identity experiment",
+  "run_id": 48753777631,
+  "job_id": 149875860431,
+  "source_commit": "1dd84ce93c2b700866d5c4d8de23e428b91a1b1e",
+  "run_created_utc": "2026-12-11T09:24:26Z",
+  "workflow_conclusion": "success",
+  "source": "GitHub Actions printed JSON; timestamp prefixes removed; recovered report, not original ZIP or raw observation",
+  "job_log_url": "https://github.com/irshadalimohammad0-jpg/Project-First-Contact/actions/runs/48753777631/job/149875860431",
+  "classification": "analysis/validation report; consult original mode and identity flags; not raw measurements or live capture"
+}

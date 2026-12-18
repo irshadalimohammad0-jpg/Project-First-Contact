@@ -1,0 +1,68 @@
+{
+  "checked_utc": "2026-12-11T08:44:56.710971+00:00",
+  "mode": "catalogue availability only",
+  "live_receiver_connected": false,
+  "observations_processed": 0,
+  "trigger": "push",
+  "sources": {
+    "mbo_archive": {
+      "error": "HTTP Error 404: Not Found"
+    },
+    "camras_archive": {
+      "http_status": 200,
+      "final_url": "https://data.camras.nl/",
+      "last_modified": "Wed, 02 Dec 2026 07:18:01 GMT",
+      "prefix_sha256": "4cf0d02dfe79910450ca18f1a1107416b5029dda6fdd3586d990abe5779c1da4",
+      "bytes_sampled": 6796
+    },
+    "radio_jove_archive": {
+      "http_status": 200,
+      "final_url": "https://radiojove.net/archive/",
+      "last_modified": "Fri, 26 Apr 2024 01:12:58 GMT",
+      "prefix_sha256": "ce9908564aa6fed8f059dc552b6bf8b8e57d37e5b85b781af821a1e3127d7ff6",
+      "bytes_sampled": 4136
+    }
+  },
+  "audio_probe": {
+    "page": "https://rag.mbo.org.au/jove_audio/",
+    "mode": "bounded public audio probe",
+    "status": "unverified",
+    "pages": [
+      {
+        "url": "https://rag.mbo.org.au/jove_audio/",
+        "mime": "text/html",
+        "audio_tags": [],
+        "script_refs": [
+          "/dynamic/spec/audiobuffer-slice.js",
+          "/dynamic/spec/chroma.js",
+          "/dynamic/spec/spectrogram.js",
+          "/dynamic/spec/main.js",
+          "https://ajax.googleapis.com/ajax/libs/jquery/1.10.2/jquery.min.js",
+          "/dynamic/spec/date_time.js",
+          "../assets/javascripts/bundle.a5f9d56c.min.js"
+        ],
+        "sha256": "ab5e4d504d58da6e6ff6b342880047f2ce4c70c46c7ad71cdb6ac42b5134597d"
+      },
+      {
+        "url": "https://rag.mbo.org.au/jove/",
+        "mime": "text/html",
+        "audio_tags": [
+          "http://raps.mbo.org.au:8000/jove.ogg"
+        ],
+        "script_refs": [
+          "../assets/javascripts/bundle.a5f9d56c.min.js"
+        ],
+        "sha256": "8f926aed3a209e269e454e41655ba24a5e1136f14a6d5b7f52a78bf83d1d0ef2"
+      }
+    ],
+    "discovered_urls": [
+      "http://raps.mbo.org.au:8000/jove.ogg"
+    ],
+    "error": "No verified decodable provider audio; inspect published script references"
+  },
+  "failed_sources": [
+    "mbo_archive",
+    "mbo_audio_probe"
+  ],
+  "health": "degraded"
+}

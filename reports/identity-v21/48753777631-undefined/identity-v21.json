@@ -1,0 +1,169 @@
+{
+  "identity_verified": false,
+  "mode": "archived",
+  "errors": {},
+  "metadata": {
+    "global": {
+      "core:version": "1.0.0",
+      "core:recorder": "vrt_to_sigmf",
+      "core:sample_rate": 50000,
+      "core:datatype": "ci16_le",
+      "core:author": "TT,TJD,CB,ED",
+      "core:description": "Dwingeloo Radio Telesope, Voyager 1",
+      "dt:datetime": "2024-12-08T14:17:44.100000",
+      "dt:pointing:active_tracker": "j2000tracker",
+      "dt:pointing:tracking_enabled": "true",
+      "dt:pointing:refraction": "true",
+      "dt:pointing:dt_model": "true",
+      "dt:pointing:refraction_j2000": "true",
+      "dt:pointing:dt_model_j2000": "true",
+      "dt:pointing:current:az_deg": 52.671,
+      "dt:pointing:current:el_deg": 38.251,
+      "dt:pointing:error:az_deg": 0.0,
+      "dt:pointing:error:el_deg": -0.0,
+      "dt:pointing:offset:az_deg": -0.02,
+      "dt:pointing:offset:el_deg": 0.0,
+      "dt:pointing:az_speed_deg_s": -0.00438,
+      "dt:pointing:el_speed_deg_s": -0.002353,
+      "dt:pointing:setpoint:ra_h": 17.253,
+      "dt:pointing:setpoint:dec_deg": 12.025,
+      "dt:pointing:current:ra_h": 17.254,
+      "dt:pointing:current:dec_deg": 12.017,
+      "dt:pointing:model:a0": 0.0,
+      "dt:pointing:model:c1": 0.0,
+      "dt:pointing:model:c2": 0.0,
+      "dt:pointing:model:e0": -0.18,
+      "dt:pointing:model:b": 0.0,
+      "dt:pointing:model:za": 0.0,
+      "dt:pointing:model:aa": 0.0,
+      "dt:focusbox_position_mm": 443,
+      "tracker:datetime": "2024-12-08T14:17:44.149456",
+      "tracker:object_name": "Voyager 1",
+      "tracker:tracking_source": "vgr1.x2100.bsp",
+      "tracker:object_id": -31,
+      "tracker:az_deg": 232.69,
+      "tracker:el_deg": 38.408,
+      "tracker:ra_h": 17.253,
+      "tracker:dec_deg": 12.025,
+      "tracker:distance": 24872925137551.55,
+      "tracker:speed": 16843.58,
+      "tracker:frequency": 8420432097,
+      "tracker:doppler": -473094.7971,
+      "tracker:doppler_rate": -0.2954,
+      "vrt:cal_time": 1733666122,
+      "vrt:rx_gain": 40,
+      "vrt:bandwidth": 56000000,
+      "vrt:reference": "external",
+      "vrt:time_source": "pps",
+      "vrt:stream_id": 1,
+      "vrt:channel": 0
+    },
+    "capture": {
+      "core:sample_start": 0,
+      "core:frequency": 8419988872,
+      "core:datetime": "2024-12-08T14:17:44.070037"
+    },
+    "sha256": "40349c77bf4f6bb50bf5f52534910e7c677549750b58c7c845705461515691e2"
+  },
+  "timestamp_assumption": "UTC assumed for timezone-less source timestamp; not independently verified",
+  "windows": [
+    {
+      "candidates_hz": [
+        11128.0,
+        -12750.5,
+        -12499.25,
+        9126.75,
+        93.75
+      ],
+      "seconds": 2,
+      "offset_hz": 11128.0,
+      "absolute_hz": 8420000000.0,
+      "ratio_db": 40.34996564758015,
+      "sha256": "5c8c619c816146d6cad7e95db5a0442a4e252cb910c316db02f32c7eea3785de"
+    },
+    {
+      "candidates_hz": [
+        11128.0,
+        172.25,
+        -11862.25,
+        3921.0,
+        -16772.25
+      ],
+      "seconds": 32,
+      "offset_hz": 11128.0,
+      "absolute_hz": 8420000000.0,
+      "ratio_db": 40.420386076006096,
+      "sha256": "2c205d3986f72f74550f5f608921e999f24acfb0ca3b40792d4c5c7383d2a3e8"
+    },
+    {
+      "candidates_hz": [
+        11128.0,
+        -19220.25,
+        13261.0,
+        5521.5,
+        -14520.75
+      ],
+      "seconds": 62,
+      "offset_hz": 11128.0,
+      "absolute_hz": 8420000000.0,
+      "ratio_db": 40.09009148377507,
+      "sha256": "efafdfc4c167dfd8b1b848c55651cc38508a0aba509ccc83f681862c2a1c770d"
+    }
+  ],
+  "peak_drift_hz_per_s": -5.212025417324665e-14,
+  "horizons": {
+    "signature": {
+      "source": "NASA/JPL Horizons API",
+      "version": "1.2"
+    },
+    "raw_table": [
+      [
+        "2024-Dec-08 14:17:44",
+        "*",
+        "m",
+        " 2.4872925135E+10",
+        " 16.8445247",
+        ""
+      ],
+      [
+        " 2024-Dec-08 14:18:44",
+        "*",
+        "m",
+        " 2.4872926146E+10",
+        " 16.8451541",
+        ""
+      ],
+      [
+        " 2024-Dec-08 14:19:44",
+        "*",
+        "m",
+        " 2.4872927156E+10",
+        " 16.8457801",
+        ""
+      ]
+    ],
+    "range_rate_km_s": [
+      16.8445247,
+      16.8451541,
+      16.8457801
+    ],
+    "one_way_nominal_shift_hz": [
+      -473096.9515383873,
+      -473114.6289277231,
+      -473132.2108243297
+    ],
+    "predicted_drift_hz_s": -0.2946231555969765,
+    "site_approximate": true,
+    "model": "illustrative fixed emitted 8.420 GHz; transmitter mode and uplink unknown"
+  },
+  "drift_residual_hz_s": 0.29462315559692437,
+  "calibration": {
+    "threshold_db": 13.779018516337114,
+    "training_noise_trials": 5000,
+    "holdout_noise_trials": 5000,
+    "holdout_false_alarms": 52,
+    "injected_trials": 100,
+    "holdout_recovered": 98,
+    "scope": "white Gaussian noise only; not telescope RFI; matching archive FFT length"
+  }
+}
