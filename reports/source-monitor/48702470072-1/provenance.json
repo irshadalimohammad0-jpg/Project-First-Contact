@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "workflow": "Radio source monitor",
+  "run_id": 48702470072,
+  "job_id": 149705242247,
+  "source_commit": "ff06082f8cd6401e44ba7a73989e33a1aafa2266",
+  "run_created_utc": "2026-12-11T03:00:06Z",
+  "workflow_conclusion": "success",
+  "source": "GitHub Actions printed JSON; timestamp prefixes removed; recovered report, not original ZIP or raw observation",
+  "job_log_url": "https://github.com/irshadalimohammad0-jpg/Project-First-Contact/actions/runs/48702470072/job/149705242247",
+  "classification": "source diagnostics; catalogue availability is not live reception",
+  "run_attempt": 1
+}
