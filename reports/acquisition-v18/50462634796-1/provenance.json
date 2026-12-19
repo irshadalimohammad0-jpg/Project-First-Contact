@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "workflow": "Independent acquisition validation",
+  "kind": "acquisition-v18",
+  "run_id": 50462634796,
+  "run_attempt": 1,
+  "source_commit": "241cf5a1e85a21b953b3d96b64011abd7a1a2d7d",
+  "trigger": "schedule",
+  "source_job_result": "success",
+  "source": "Original JSON report bytes from this run artifact; not the ZIP",
+  "artifact_name": "acquisition-v18",
+  "run_url": "https://github.com/irshadalimohammad0-jpg/Project-First-Contact/actions/runs/50462634796",
+  "missing_optional_reports": [],
+  "classification": "Research/diagnostic report only; original mode and identity flags apply; not raw data or proof of live reception"
+}
