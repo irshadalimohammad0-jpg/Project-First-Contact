@@ -1,0 +1,63 @@
+{
+  "trigger": "schedule",
+  "utc": "2026-12-25T09:06:29.533288+00:00",
+  "live_verified": false,
+  "results": {
+    "ogg_fixture": {
+      "mode": "synthetic",
+      "samples": 8000,
+      "frequency_hz": 999.0,
+      "passed": true
+    },
+    "voyager_archive": {
+      "mode": "archived human spacecraft",
+      "source": "https://data.camras.nl/satellites/raw/voyager_2024_12_08_14_17_44_8419.989MHz_0.05Msps_ci16_le",
+      "credit": "CAMRAS Dwingeloo Radio Telescope CC BY 4.0",
+      "sample_rate": 50000,
+      "complex_samples": 65536,
+      "sha256": "b49a05df866dcffa179106313f39ae2e7ac548d5a20e6ce7c72e0ebd5747827f",
+      "rms": 12.499725949144283,
+      "signal_identified": false
+    },
+    "network": {
+      "dns": [
+        "13.70.146.110"
+      ],
+      "8000": {
+        "tcp_error": "timed out"
+      },
+      "443": {
+        "tcp": true,
+        "tls": "TLSv1.3"
+      }
+    },
+    "radio_jove_catalogue": {
+      "http_status": 200,
+      "mode": "catalogue only"
+    }
+  },
+  "archive_spectrum": {
+    "peak_offset_hz": 11128.234863281248,
+    "peak_to_median_db": 36.217995646804994,
+    "bin_width_hz": 0.762939453125,
+    "classification": "unverified spectral candidate"
+  },
+  "carrier_candidate": {
+    "offset_hz": 11126.708984374998,
+    "local_peak_ratio_db": 25.440009337780584,
+    "segment_count": 8,
+    "segments_above_6db": 8,
+    "segment_ratios_db": [
+      26.505765735056617,
+      27.25701080532842,
+      26.395544565276143,
+      27.83168773628705,
+      25.940810026396875,
+      26.455113901749932,
+      28.044619667896104,
+      25.444913973792683
+    ],
+    "identity_verified": false,
+    "threshold_note": "exploratory; not calibrated for false alarms"
+  }
+}
